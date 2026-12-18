@@ -631,7 +631,8 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
     // that touches ImGui.
     ui::c_ui::flush_toasts();
 
-    Drawing::RenderAll(ImGui::GetBackgroundDrawList());
+    ImDrawList* const background_draw_list = ImGui::GetBackgroundDrawList();
+    Drawing::RenderAll(background_draw_list);
     DrawingImmediate::RenderOverlay();
 
     if (!FeatureGates::InternalUI())
@@ -671,9 +672,9 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
         for (int list_index = 0; list_index < draw_data->CmdListsCount; ++list_index)
         {
             ImDrawList* list = draw_data->CmdLists[list_index];
-            // Notifications stay visible even while the main UI panel is
-            // hidden/faded out.
-            if (ImGui::IsNotificationDrawList(list))
+            // Notifications and Drawing overlays live on draw lists outside
+            // the main panel; keep them visible while the panel fades out.
+            if (list == background_draw_list || ImGui::IsNotificationDrawList(list))
                 continue;
             for (int v = 0; v < list->VtxBuffer.Size; ++v)
             {
